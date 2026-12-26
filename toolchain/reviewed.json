@@ -1,0 +1,34 @@
+{
+  "about": "Every package that may appear in package-lock.json, with why it is there. The gate fails on any name that is not listed, and on any listed name that is no longer used. A trailing * covers one family of platform builds published together with their parent. goModules: every Go module engine/go.mod may require, the same way.",
+  "packages": {
+    "@electron-internal/extract-zip": "Unpacks Electron's binary for @electron/get. Build only.",
+    "@electron/fuses": "Electron's own tool that sets the fuses in its binary. Build only.",
+    "@electron/get": "Electron's own downloader for its binaries, checked against the checksums in the electron package: used by electron's install step and by our packaging script. Build only.",
+    "@esbuild/*": "esbuild's own program, one build per platform; only the one for this machine is installed. Build only.",
+    "@fontsource/*": "Open-licensed typefaces (OFL 1.1), font files only, no code: IBM Plex Sans Condensed and IBM Plex Mono, Berth's chosen type. Ships.",
+    "@types/node": "Type declarations for Node (ours, and the copy Electron's own types ask for). Build only.",
+    "@typescript/typescript-*": "TypeScript's own program, one build per platform; only the one for this machine is installed. Build only.",
+    "@xterm/addon-search": "The terminal's search, over the buffer the terminal already holds: it finds words in what a box printed, on screen and scrolled out, marks them and says how many there are. MIT, by the xterm.js authors, the same people as the renderer and the terminal itself. It reads the buffer and draws decorations; it opens nothing, reaches no network and sends the box nothing, which is why a search can be Berth looking at what it holds rather than a command run on his machine (plan B2.5). Ships.",
+    "@xterm/addon-webgl": "The terminal's WebGL renderer (his, 2026-11-18 night): the plain renderer ignores a colour set on a decoration, so the prompt's own letters cannot be coloured without it. From the same project as the terminal itself, MIT, no dependency of its own, and the app proves its fallback: a machine with no WebGL draws with the plain renderer and says so. Ships.",
+    "@xterm/xterm": "The terminal each tab draws a box's output in (plan B3, B7): the library alone, no add-on, no dependency of its own. Ships.",
+    "debug": "Logging helper inside @electron/get. Build only.",
+    "electron": "The app's shell: Chromium and Node. Ships.",
+    "env-paths": "Cache folder lookup for @electron/get. Build only.",
+    "esbuild": "The bundler for main, the preloads and the views. Build only.",
+    "graceful-fs": "File helper for @electron/get. Build only.",
+    "ms": "Time formatting for debug. Build only.",
+    "pe-library": "Reads and writes Windows program files, for resedit. Build only.",
+    "preact": "The view library the screens are built with (plan B7). Ships.",
+    "progress": "Download progress bar for @electron/get. Build only.",
+    "resedit": "Writes a resource into a Windows program file (the app archive's hash, for Electron's integrity check). Build only.",
+    "semver": "Version comparison for @electron/get. Build only.",
+    "sumchecker": "Checks Electron's binary against the checksums in its package, for @electron/get. Build only.",
+    "typescript": "The type checker. Build only.",
+    "undici": "HTTP client for @electron/get. Build only.",
+    "undici-types": "Type declarations pulled in by @types/node. Build only."
+  },
+  "goModules": {
+    "golang.org/x/crypto": "The Go team's cryptography: Argon2id and XChaCha20-Poly1305 for the locked list, and from step 2 on the SSH protocol itself (plan B2.1, B2.4). Ships.",
+    "golang.org/x/sys": "The Go team's operating-system calls: processor feature detection for x/crypto. Ships."
+  }
+}

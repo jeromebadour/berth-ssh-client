@@ -1,0 +1,59 @@
+/* Berth's own colours, type and measures, in one file for every page that draws any part of the app.
+ *
+ * They were written twice, once in the window's stylesheet and once in a tab's, and the two drifted: the
+ * questions a tab asked ended up a different size, a different corner and a different grey from the ones the
+ * window asked, which is what he met as "completely different family" (2026-11-21). A meaning that is one
+ * thing must not be two values, so there is one place to change.
+ *
+ * Meanings (BUILD-RULES 2.2): --main, --input (arrivals), --remove (removes or stops), --checked (checked or
+ * restored), --owner, --problem (real problems only).
+ */
+
+:root {
+  --bg: #161e25;
+  --panel: #1a232b;
+  --panel-2: #202a33;
+  --line: #27323c;
+  --text: #c3ccd3;
+  --text-2: #96a3ae;
+  --text-3: #808d99;
+  --term-bg: #141b21;
+  --term-text: #bcc5cc;
+  --main: #5a9a8c;
+  --input: #6e92b6;
+  --remove: #b86a5f;
+  --checked: #79a373;
+  --owner: #ad9461;
+  --problem: #cc9b47;
+  /* The five a box can be told apart by. Five hues around the wheel, all held down to the same low
+     saturation, so what a person reads is which box it is and never the colour shouting. The rose one read
+     pink, which has no place in a tool that runs servers (his, 2026-11-18 night), and the violet was heading
+     the same way; both are replaced by a clay and an indigo that sit at the same weight as the rest. */
+  --box-1: #7d9ab4;
+  --box-2: #9096bd;
+  --box-3: #b09078;
+  --box-4: #8fae8d;
+  --box-5: #b0a473;
+  --ui: 'Plex Sans Condensed', sans-serif;
+  --mono: 'Plex Mono', monospace;
+  --glyph-stroke: 1.35;
+  --glyph-cap: round;
+  --glyph-join: round;
+  --status-h: 30px; /* the status line at the foot of the window: the grid's own row, and what a dialog leaves clear */
+  --r: 4px;
+  --r-s: 3px;
+}
+
+/* An element with tabindex="-1" is one this app focuses from code, never one he reaches with his keyboard,
+   so a focus ring on it answers nothing he did. Chromium draws its own ring on such an element anyway, in
+   the system's accent colour, which on his Windows is a saturated amber that is in no palette of ours: he
+   reported "the outline border orange" eleven times, and eleven times it was read as the drop highlight and
+   looked for in this app's own colours. Measured off his screenshot on 2026-11-26: a 1px rectangle around
+   #fb-list alone, rgb(229,151,0), a colour Berth cannot produce.
+
+   Where he can reach something with the keyboard it keeps its own ring, in the box's colour: the rows, the
+   grip, the fields and the buttons all set one and are untouched by this. */
+[tabindex='-1']:focus,
+[tabindex='-1']:focus-visible {
+  outline: none;
+}

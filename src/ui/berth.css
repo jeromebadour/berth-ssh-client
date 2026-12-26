@@ -1,0 +1,873 @@
+/* The shape of every question this app asks lives in dialog.css, which both pages load. */
+/* Berth's main window, direction A (Chart), as chosen 2026-11-16, made calm for all-day use: soft contrast, no
+   decoration, nothing that moves unless something changed. The window belongs to the file browser and the terminal;
+   boxes are a menu at the top. Meanings (BUILD-RULES 2.2): --main, --input (arrivals), --remove (removes or stops),
+   --checked (checked or restored), --owner, --problem (real problems only). */
+
+/* The colours, type and measures are in palette.css, which every page of the app loads. */
+
+/* ================================ the shared layout ================================ */
+
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; background: var(--bg); color: var(--text); overflow: hidden; }
+body { font: 400 13px/1.35 var(--ui); font-variant-numeric: tabular-nums; -webkit-font-smoothing: antialiased; }
+button { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; }
+h1, h2, p, ul { margin: 0; padding: 0; }
+ul { list-style: none; }
+
+.glyph {
+  width: 16px; height: 16px; flex: none;
+  fill: none; stroke: currentColor;
+  stroke-width: var(--glyph-stroke); stroke-linecap: var(--glyph-cap); stroke-linejoin: var(--glyph-join);
+}
+
+.window { position: relative; height: 100vh; display: grid; grid-template-rows: 34px 36px 1fr var(--status-h); }
+.body { position: relative; display: grid; grid-template-columns: clamp(400px, 29vw, 540px) 1fr; min-height: 0; }
+
+/* ---------- the nav, and the tab strip under it ---------- */
+/* Two rows, not one (his, 2026-11-18 night). What he does to the app is in the nav; what he is working in is
+   the strip. In one row they fought: the Boxes button stood among his tabs, and everything the app could do
+   was folded inside that one menu because there was nowhere else to put it.
+   The nav is thin on purpose. His laptop is 1366x650 and every row of chrome comes off the terminal, so this
+   is one row of controls and never a ribbon. */
+.nav { position: relative; z-index: 3; display: flex; align-items: center; gap: 6px; height: 34px; padding: 0 0 0 12px; background: var(--panel); border-bottom: 1px solid color-mix(in srgb, var(--line) 70%, transparent); }
+.nav .brand { padding-right: 6px; }
+.nav .mark { width: 20px; height: 20px; }
+.nav .wordmark { font-size: 15px; }
+.nav-rest { flex: 1; min-width: 0; }
+/* One shape for everything in the nav, so Boxes and Settings read as the same kind of thing. Quiet until the
+   pointer is on it: the nav is furniture, and furniture that shouts competes with the window's own content. */
+.nav-btn { display: flex; align-items: center; gap: 7px; height: 24px; padding: 0 9px; border-radius: var(--r); color: var(--text-2); background: none; border: 1px solid transparent; font-size: 13px; }
+.nav-btn:hover { color: var(--text); background: var(--panel-2); border-color: var(--line); }
+.nav-btn .glyph { width: 14px; height: 14px; }
+.nav-btn .caret { width: 11px; height: 11px; color: var(--text-3); transform: rotate(90deg); }
+.nav-btn.open { color: var(--text); background: var(--panel-2); border-color: var(--main); }
+
+.tabbar { position: relative; z-index: 2; display: flex; align-items: stretch; gap: 14px; padding: 0 10px 0 12px; border-bottom: 1px solid var(--line); background: var(--panel); }
+.brand { display: flex; align-items: center; gap: 8px; flex: none; padding-right: 4px; }
+.mark { width: 26px; height: 26px; }
+.mark-line { fill: none; stroke: var(--text-2); stroke-width: 1.8; stroke-linecap: round; }
+.mark-fill { fill: var(--main); }
+.mark-beam { fill: var(--main); opacity: .35; }
+.wordmark { font-size: 18px; font-weight: 500; letter-spacing: .03em; color: var(--text); }
+.tab-groups { display: flex; align-items: flex-end; gap: 8px; min-width: 0; flex: 1; padding-left: 0; }
+
+/* Windows draws no title bar for Berth, so the bar is the title bar: the empty part of it drags the window and
+   a double-click on it maximizes, as a title bar does. Everything that can be pressed takes itself back out of
+   that, or it could be dragged instead of pressed. */
+/* The nav is the title bar: its empty part drags the window and a double-click on it maximizes, as a title
+   bar does. Everything pressable takes itself back out of that, or it would be dragged instead of pressed.
+   **The tab strip is deliberately not a drag region.** It was one while it was the title bar, and a region
+   Windows drags by swallows the press before the page ever sees it, so the right button on the strip's empty
+   part could not have worked on his machine however well it answered a dispatched event in the lab. */
+.nav { -webkit-app-region: drag; }
+.nav button, .nav .nav-btn, .win-buttons, .box-menu, .fold-menu, .menu-away { -webkit-app-region: no-drag; }
+/* The strip above the screens shown before the lock opens: it draws nothing of its own, holds the three window
+   buttons at its right-hand end, and drags the window everywhere else. */
+.win-strip { position: fixed; top: 0; left: 0; right: 0; height: 40px; z-index: 5; display: flex; justify-content: flex-end; -webkit-app-region: drag; }
+.win-strip .win-buttons { margin: 0; }
+.win-buttons { display: flex; align-items: center; align-self: stretch; gap: 2px; flex: none; margin-left: 8px; margin-right: -10px; -webkit-app-region: no-drag; }
+.win-btn { display: flex; align-items: center; justify-content: center; width: 44px; align-self: stretch; border: 0; background: none; color: var(--text-2); cursor: pointer; }
+.win-btn:hover { background: var(--panel-2); color: var(--text); }
+.win-btn:active { background: color-mix(in srgb, var(--panel-2) 60%, var(--bg)); }
+.win-btn:focus-visible { outline: 2px solid var(--main); outline-offset: -2px; }
+/* Close is the one press that ends the session, so it says so on the way: the red is Windows' own signal for
+   this button, and nothing else in the bar uses it. */
+.win-close:hover { background: var(--remove); color: var(--bg); }
+.win-close:active { background: color-mix(in srgb, var(--remove) 85%, #000); color: var(--bg); }
+.tab-group { display: flex; align-items: flex-end; gap: 2px; }
+/* A tab is the sheet below it, and it has to look like it. In Berth a tab really owns both panes: that file
+   list and that terminal belong to it and no other tab can touch them, which is the one thing MobaXterm gets
+   wrong and the whole reason this app exists. So the open tab takes the sheet's own colour and loses its
+   bottom edge into it, and the tabs beside it lie flat in the strip with no fill of their own.
+   It was the other way round: every tab carried a fill lighter than the strip, so the ones he was NOT in came
+   forward and the one he was in sat back. */
+.tab { position: relative; display: flex; align-items: center; gap: 7px; height: 36px; min-width: 168px; padding: 0 8px 0 12px; border: 1px solid transparent; border-bottom: 0; border-radius: var(--r) var(--r) 0 0; background: none; color: var(--text-3); box-shadow: none; cursor: pointer; }
+.tab:hover { background: color-mix(in srgb, var(--text) 5%, transparent); color: var(--text-2); }
+/* A tab being dragged along the strip. It is lifted off the strip and travels with the pointer, and the
+   tabs it passes slide into the place it left, because the order has already changed by then. Without this
+   the strip reordered itself in silence and a swap was something he could miss (his, 2026-11-21). */
+.tab { transition: transform .12s ease; }
+.tab.held { z-index: 3; cursor: grabbing; transition: none; background: color-mix(in srgb, var(--text) 9%, var(--panel-2)); color: var(--text); box-shadow: 0 10px 22px rgba(0, 0, 0, .45); }
+.tab.held::after { content: ''; position: absolute; inset: auto 0 0 0; height: 2px; background: var(--hue, var(--main)); }
+.tab-groups.dragging .tab:not(.held) { opacity: .72; }
+/* Letting go: the held tab settles into its slot, and in the frame main's order arrives nothing slides, so
+   the tabs take their new places exactly where they were already drawn. */
+.tab.held.settling { transition: transform .12s ease; }
+.tab-groups.no-slide .tab { transition: none; }
+.tab-box { font-weight: 600; color: var(--hue); }
+.tab-place { color: var(--text-2); }
+.tab-end { margin-left: auto; display: flex; align-items: center; gap: 6px; padding-left: 10px; }
+.tab-x { width: 14px; height: 14px; color: var(--text-3); }
+.tab.active { height: 38px; margin-bottom: -1px; background: var(--bg); border-color: var(--line); color: var(--text); box-shadow: inset 0 3px 0 var(--hue); }
+.tab.active:hover { background: var(--bg); }
+.tab.active .tab-place { color: var(--text); }
+.box-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--hue); flex: none; }
+.conn { width: 7px; height: 7px; border-radius: 50%; flex: none; }
+.conn-connected { background: var(--checked); }
+.conn-reconnecting { background: var(--problem); }
+.conn-idle { background: var(--text-3); }
+.sig { font-size: 11.5px; color: var(--text-3); }
+.sig-running { color: var(--main); width: 13px; height: 13px; }
+.sig-output { width: 6px; height: 6px; border-radius: 50%; background: var(--text-2); }
+/* A command finished in a tab he was not looking at: the glyph that means done, and how long it took. The
+   length is on the tab because that is what he asked to be told; the words are in what the pointer shows. */
+.sig-done { display: inline-flex; align-items: center; gap: 3px; color: var(--checked); font-family: var(--mono); font-size: 11px; }
+.sig-done .sig-glyph { width: 12px; height: 12px; }
+.sig-done { padding: 1px 5px; border-radius: 4px; }
+/* H3 (his film, approved 2026-12-22): a command running in a tab behind is a terminal at work, its three
+   lines typing out over and over; one that finished there draws its check once, then breathes until he looks. */
+#status-doing .glyph path, .sig-running path { stroke-dasharray: 8; stroke-dashoffset: 8; animation: sig-type 1.6s steps(8) infinite; }
+.sig-running .w2, #status-doing .w2 { animation-delay: .35s; }
+.sig-running .w3, #status-doing .w3 { animation-delay: .7s; }
+@keyframes sig-type { 0% { stroke-dashoffset: 8; opacity: 1; } 45%, 80% { stroke-dashoffset: 0; opacity: 1; } 100% { stroke-dashoffset: 0; opacity: 0; } }
+.sig-tick path { stroke-dasharray: 16; stroke-dashoffset: 16; animation: sig-draw .45s ease-out .2s forwards; }
+@keyframes sig-draw { to { stroke-dashoffset: 0; } }
+.sig-done { animation: sig-breathe 2.4s ease-in-out .7s infinite; }
+@keyframes sig-breathe { 0%, 100% { background: transparent; } 50% { background: color-mix(in srgb, var(--checked) 22%, transparent); } }
+@media (prefers-reduced-motion: reduce) {
+  #status-doing .glyph path, .sig-running path, .sig-tick path { animation: none; stroke-dashoffset: 0; }
+  .sig-done { animation: none; background: color-mix(in srgb, var(--checked) 14%, transparent); }
+}
+.new-tab { align-self: center; display: grid; place-items: center; width: 28px; height: 28px; color: var(--text-2); border-radius: var(--r); }
+/* The same for the window's own furniture: the tab strip and the status line are pressed, never read out of.
+   A drag across the tabs used to carry a ghost of their names. Dialogs are not here on purpose: what they
+   say is often a path or a fingerprint he has to be able to take away with him. */
+.tabbar, .status { user-select: none; }
+/* The layer the window's own menus are drawn in. It covers the window so a menu can be kept inside it, and
+   it lets every press through except the ones that land on a menu itself. */
+#shell-menus { position: fixed; inset: 0; z-index: 60; pointer-events: none; }
+#shell-menus .fb-menu { pointer-events: auto; }
+#shell-menus:empty { display: none; }
+.bar-tools { display: flex; align-items: center; gap: 4px; }
+.tool { display: grid; place-items: center; width: 30px; height: 30px; color: var(--text-2); border-radius: var(--r); }
+
+/* ---------- file panel ---------- */
+.files { position: relative; display: flex; flex-direction: column; min-height: 0; border-right: 1px solid var(--line); background: var(--panel); }
+.pathbar { position: relative; display: flex; align-items: center; gap: 6px; padding: 8px 10px 6px; }
+.crumbs { flex: 1; display: flex; align-items: center; gap: 4px; height: 30px; padding: 0 8px; border: 1px solid var(--line); border-radius: var(--r); background: var(--bg); font-family: var(--mono); font-size: 12.5px; }
+.crumbs.open { border-color: var(--main); }
+.crumb-home { color: var(--text-2); }
+.crumb { color: var(--text-2); }
+.crumb.last { color: var(--text); }
+.crumb-sep { width: 12px; height: 12px; color: var(--text-3); }
+.crumb-pin { margin-left: auto; width: 14px; height: 14px; color: var(--text-3); }
+.crumb-pin.on, .pm-pin.on { color: var(--owner); }
+.follow { display: grid; place-items: center; width: 30px; height: 30px; border-radius: var(--r); color: var(--text-3); }
+.follow.on { color: var(--main); background: color-mix(in srgb, var(--main) 14%, transparent); }
+.file-tools { display: flex; align-items: center; gap: 4px; padding: 2px 10px 8px; border-bottom: 1px solid var(--line); }
+.ft-btn { display: flex; align-items: center; gap: 6px; height: 28px; padding: 0 8px; border-radius: var(--r); color: var(--text-2); white-space: nowrap; }
+.ft-btn.act-input { color: var(--input); }
+.ft-btn.act-main { color: var(--main); }
+.ft-btn.icon-only { padding: 0 6px; }
+.chip { margin-left: auto; display: flex; align-items: center; gap: 5px; height: 24px; padding: 0 8px; border-radius: 12px; border: 1px solid var(--line); color: var(--text-3); font-size: 12px; cursor: pointer; }
+.file-head, .file { display: grid; grid-template-columns: 20px 1fr 64px 112px; align-items: center; gap: 8px; padding: 0 12px; }
+.file-head { height: 28px; font-size: 12px; color: var(--text-3); border-bottom: 1px solid var(--line); }
+.fh-name { grid-column: 1 / 3; }
+.fh-size, .f-size { text-align: right; }
+.fh-date.sorted { color: var(--text-2); }
+.fh-date.sorted::after { content: ''; display: inline-block; margin-left: 6px; border: 4px solid transparent; border-top-color: currentColor; transform: translateY(2px); }
+.file-rows { flex: 1; overflow: hidden; padding: 4px 0; }
+.file { height: 27px; color: var(--text); cursor: pointer; }
+.file .glyph { color: var(--text-3); }
+/* File kinds: each its own mark and a quiet tint of its own, kept apart from the meaning colours. */
+.file .ft-folder { color: #9fb1c1; fill: color-mix(in srgb, #9fb1c1 18%, transparent); }
+.file .ft-up { color: var(--text-2); }
+.file .ft-archive { color: #b5a079; }
+.file .ft-log { color: #8fa7ba; }
+.file .ft-text, .file .ft-markdown { color: #a7b0b8; }
+.file .ft-script { color: #a0b07e; }
+.file .ft-config { color: #a99dc3; }
+.file .ft-json, .file .ft-code { color: #82adb5; }
+.file .ft-sql { color: #b7a1ab; }
+.file .ft-image { color: #c0a2b6; }
+.file .ft-binary { color: #9aa2ab; }
+.file .ft-keyfile { color: var(--owner); }
+.file .ft-link { color: #8ba7c6; }
+.file .ft-other { color: var(--text-3); }
+.f-target { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-family: var(--mono); font-size: 11px; color: var(--text-3); }
+.f-target::before { content: '\2192  '; }
+.f-name { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.f-text { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; flex: 0 0 auto; max-width: 100%; }
+.f-new { flex: none; padding: 1px 6px; border-radius: 8px; font-size: 11px; color: var(--checked); background: color-mix(in srgb, var(--checked) 15%, transparent); }
+.f-size, .f-date { font-size: 12px; color: var(--text-2); white-space: nowrap; }
+.file.selected { background: color-mix(in srgb, var(--main) 16%, transparent); box-shadow: inset 2px 0 0 var(--main); }
+.transfers { display: flex; flex-direction: column; gap: 10px; padding: 10px 12px; border-top: 1px solid var(--line); background: var(--panel-2); }
+.xfer { display: grid; grid-template-columns: 18px 1fr; gap: 8px; }
+.x-dir { margin-top: 1px; }
+.x-dir.act-input { color: var(--input); }
+.x-dir.act-main { color: var(--main); }
+.x-line { display: flex; align-items: center; gap: 10px; }
+.x-line.small { font-size: 12px; color: var(--text-2); margin-top: 4px; }
+.x-name { font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.x-size { margin-left: auto; font-size: 12px; color: var(--text-2); white-space: nowrap; }
+.x-bar { height: 4px; margin-top: 5px; border-radius: 2px; background: var(--line); overflow: hidden; }
+.x-bar span { display: block; height: 100%; background: var(--main); }
+.xfer.done .x-bar span { background: var(--checked); }
+.x-ok { display: flex; align-items: center; gap: 4px; color: var(--checked); }
+.x-ok .glyph { width: 14px; height: 14px; }
+.x-md5 { font-family: var(--mono); font-size: 11px; color: var(--text-2); margin-left: auto; }
+.x-copy, .x-stop { display: grid; place-items: center; width: 22px; height: 22px; border-radius: var(--r-s); color: var(--text-2); }
+.x-stop { margin-left: auto; color: var(--remove); }
+.x-copy .glyph, .x-stop .glyph { width: 14px; height: 14px; }
+.file-foot { display: flex; justify-content: space-between; padding: 6px 12px; font-size: 12px; color: var(--text-3); border-top: 1px solid var(--line); }
+
+/* the path bar's list: pinned, then recent */
+.path-menu { position: absolute; z-index: 5; top: 42px; left: 10px; right: 46px; padding: 6px; border: 1px solid var(--line); border-radius: var(--r); background: var(--panel-2); box-shadow: 0 12px 32px rgba(0, 0, 0, .45); }
+.pm-head { display: flex; align-items: center; gap: 6px; padding: 8px 8px 4px; font-size: 12px; font-weight: 600; color: var(--text-3); }
+.pm-head .glyph { width: 13px; height: 13px; color: var(--owner); }
+.pm-aside { margin-left: auto; font-weight: 400; }
+.pm-row { display: flex; align-items: center; gap: 8px; height: 28px; padding: 0 8px; border-radius: var(--r-s); font-family: var(--mono); font-size: 12.5px; cursor: pointer; }
+.pm-row.here { background: color-mix(in srgb, var(--main) 14%, transparent); }
+.pm-pin { width: 14px; height: 14px; color: var(--text-3); }
+.pm-note { margin-left: auto; font-family: var(--ui); font-size: 11.5px; color: var(--text-3); }
+
+/* ---------- terminal ---------- */
+.term { position: relative; padding: 10px 12px 10px 10px; min-width: 0; min-height: 0; }
+.term-frame { display: flex; flex-direction: column; justify-content: flex-end; height: 100%; padding: 8px 14px 10px 6px; border-radius: var(--r); background: var(--term-bg); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--box-1) 55%, transparent); font: 400 13.5px/1.55 var(--mono); color: var(--term-text); overflow: hidden; font-variant-ligatures: none; }
+.scrolled-out { margin-bottom: auto; font-family: var(--ui); font-size: 11.5px; color: var(--text-3); padding: 0 0 6px 34px; }
+.block { display: grid; grid-template-columns: 30px 1fr; padding: 6px 0; border-top: 1px solid color-mix(in srgb, var(--line) 70%, transparent); }
+.block:first-of-type { border-top: 0; }
+.gutter { display: flex; flex-direction: column; align-items: center; gap: 3px; padding-top: 5px; }
+.g-mark { width: 8px; height: 8px; border-radius: 2px; background: color-mix(in srgb, var(--box-1) 70%, transparent); cursor: pointer; }
+.g-time { font: 400 10px/1 var(--ui); color: var(--text-3); writing-mode: vertical-rl; transform: rotate(180deg); }
+.block.running .g-mark { background: var(--main); }
+.block.running .g-time { color: var(--main); }
+.line { white-space: pre-wrap; word-break: break-all; }
+.line.dim { color: var(--text-2); }
+.line.ok { color: var(--checked); }
+.line.cmd { color: var(--text); }
+.w-time { color: var(--text-3); }
+.w-tag { color: var(--text-2); }
+.w-bad { color: var(--problem); }
+.w-good { color: var(--checked); }
+.w-addr { color: var(--input); }
+.prompt { font-weight: 500; }
+.p-user { color: var(--text-2); }
+.p-box { color: var(--box-1); }
+.p-path { color: var(--input); }
+.p-sigil { color: var(--text-2); }
+.cursor { display: inline-block; width: .6em; height: 1.15em; transform: translateY(2px); background: var(--box-1); }
+
+/* ---------- status bar ---------- */
+.status { display: flex; align-items: center; gap: 20px; padding: 0 14px; border-top: 1px solid var(--line); background: var(--panel); font-size: 12px; color: var(--text-2); white-space: nowrap; }
+.status > span { display: flex; align-items: center; gap: 6px; }
+.status .glyph { width: 14px; height: 14px; }
+/* The fields of the status line (his #17). Each is a glyph and a value, and the colour is the meaning:
+   a plain number reads as a number, a protection in place is the checked colour, anything he has to notice
+   takes the problem colour the connection mark already uses for the same thing, and a state that is merely
+   waiting stays quiet. The glyph keeps its field's colour, so a glance across the line reads as marks. */
+.s-f { gap: 6px; }
+.s-f .glyph { width: 13px; height: 13px; }
+.s-tone-plain { color: var(--text); }
+.s-tone-quiet { color: var(--text-3); }
+.s-tone-checked { color: var(--checked); }
+.s-tone-main { color: var(--main); }
+.s-tone-problem { color: var(--problem); }
+.s-conn { color: var(--text); }
+.s-key .glyph { color: var(--owner); }
+.s-last { margin-left: auto; color: var(--text); }
+/* The time that word was said, in front of it and quieter than it: the words are what he reads, the time is
+   what he checks when he is not sure whether they are still about now. */
+.s-when { margin-right: .5em; color: var(--text-2); font-variant-numeric: tabular-nums; }
+.act-checked { color: var(--checked); }
+.s-size { color: var(--text-3); }
+
+/* ---------- dialog ---------- */
+/* A dialog dims the window behind it, but not the status line: that line is where the app says what it just
+   did, and a dialog is exactly when a person needs to read it (Copy, Save, Delete all say their piece there).
+   Dimmed under the scrim it could not be read, so from inside a dialog the app looked silent. */
+.dlg-lead { line-height: 1.5; }
+.dlg-cmd { display: flex; flex-direction: column; gap: 4px; margin: 14px 0 20px; padding: 10px 12px; border-radius: var(--r); background: var(--term-bg); font-family: var(--mono); font-size: 12.5px; }
+.dlg-cmd-time { font-family: var(--ui); font-size: 12px; color: var(--text-2); }
+/* A press shows at once, and the keyboard can always see where it is (BUILD-RULES 2.16 and 2.18). The ring was
+   switched off here for every button, and only put back for a few of them further down, so the buttons in every
+   dialog had none at all: tabbing through Add box, Delete or the check showed nothing moving. */
+/* One button, three tones, and every one of them a real surface. His, the night of 2026-11-18: the safe answer
+   was bare text with a glyph and a key hint floating beside it, while the thing next to it was filled, so a
+   dialog read as one button and a sentence. A person must see where to press without reading.
+     plain   the safe answer, and anything that is neither: its own surface and a hairline edge.
+     go      the answer the dialog is for, filled in the window's main colour.
+     danger  the answer that takes something away, filled in the remove colour. */
+/* The buttons themselves are in dialog.css, because a question in a tab's page offers the same ones. */
+/* The dialog's own tone reaches its main answer, as it did when that answer was called primary. */
+.dialog.dlg-checked .btn-go { background: color-mix(in srgb, var(--checked) 70%, #000); }
+.dialog.dlg-problem .btn-go { background: color-mix(in srgb, var(--problem) 62%, #000); }
+.dialog.dlg-remove .btn-go { background: color-mix(in srgb, var(--remove) 62%, #000); }
+
+
+/* ---------- the Boxes menu (opened from the top, like a sessions menu) ---------- */
+.boxes-btn { align-self: center; display: flex; align-items: center; gap: 7px; height: 30px; padding: 0 10px 0 9px; border-radius: var(--r); color: var(--text); border: 1px solid var(--line); background: var(--panel-2); }
+.boxes-btn .caret { width: 12px; height: 12px; color: var(--text-3); transform: rotate(90deg); }
+.boxes-btn.open { border-color: var(--main); }
+.box-menu { position: absolute; z-index: 20; top: 42px; left: 128px; width: 220px; padding: 4px; border: 1px solid var(--line); border-radius: var(--r); background: var(--panel-2); box-shadow: 0 12px 30px rgba(0, 0, 0, .4); }
+.bm-row { display: flex; align-items: center; gap: 9px; height: 30px; padding: 0 8px; border-radius: var(--r-s); cursor: pointer; }
+.bm-row:first-child { background: color-mix(in srgb, var(--main) 13%, transparent); }
+/* A long name is cut with a mark, never wrapped: a wrapped name makes its row taller than the rest, and the
+   row is a fixed height, so the words would be cut off halfway down instead. */
+.bm-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 13.5px; }
+.bm-more { width: 12px; height: 12px; color: var(--text-3); }
+.bm-keeps { width: 12px; height: 12px; color: var(--hue); }
+.bm-foot { padding-top: 4px; margin-top: 4px; border-top: 1px solid var(--line); }
+.bm-add { display: flex; align-items: center; gap: 7px; height: 30px; padding: 0 8px; color: var(--main); border-radius: var(--r-s); }
+
+/* ================================ step 2's screens ================================ */
+
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+.mono { font-family: var(--mono); }
+kbd { margin-left: 6px; padding: 0 5px; border-radius: 3px; border: 1px solid var(--line); font: 500 11px/16px var(--mono); color: var(--text-2); background: var(--bg); }
+
+/* ---------- the password: the one screen before unlock ---------- */
+/* The screen stands clear of the status line at its foot, as the window's own middle does. */
+.gate { height: calc(100vh - var(--status-h)); display: grid; place-items: center; background: var(--bg); }
+.gate-status { position: fixed; bottom: 0; left: 0; right: 0; height: var(--status-h); justify-content: space-between; }
+.gate-card { width: 400px; display: flex; flex-direction: column; gap: 14px; }
+.gate-card.narrow { width: 320px; gap: 16px; }
+.gate-brand { display: flex; align-items: center; gap: 10px; margin-bottom: 6px; }
+.gate-brand.big { flex-direction: column; gap: 12px; margin-bottom: 14px; }
+.gate-brand.big .mark { width: 56px; height: 56px; }
+.gate-brand.big .wordmark { font-size: 24px; }
+.gate-title { font-size: 21px; font-weight: 600; color: var(--text); }
+.gate-lead { line-height: 1.5; margin-top: -6px; }
+.gate-fact { line-height: 1.5; padding: 10px 12px; border-radius: var(--r); background: var(--panel); border: 1px solid var(--line); }
+.gate-wrong { display: flex; align-items: center; gap: 8px; color: var(--problem); margin-top: -4px; }
+.gate-wrong b { font-weight: 600; font-variant-numeric: tabular-nums; }
+.gate-saved { min-height: 18px; text-align: center; font-size: 12px; color: var(--text-3); }
+
+.field { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.field-label { font-size: 12px; font-weight: 500; color: var(--text-2); }
+.field-note { font-size: 12px; color: var(--text-3); }
+.input { display: flex; align-items: center; gap: 9px; height: 36px; padding: 0 11px; border-radius: var(--r); background: var(--bg); border: 1px solid var(--line); color: var(--text); min-width: 0; }
+.gate .input { background: var(--panel); }
+.input .glyph { color: var(--text-3); }
+.input.focus { border-color: var(--main); box-shadow: 0 0 0 3px color-mix(in srgb, var(--main) 18%, transparent); }
+.input.wrong { border-color: var(--problem); }
+.input.mono, .input .path { font-family: var(--mono); font-size: 12.5px; }
+.input .val { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.dots { letter-spacing: 2px; font-size: 15px; color: var(--text); }
+.caret-bar { width: 1.5px; height: 17px; background: var(--text); margin-left: -6px; }
+.input.picker .path { flex: 1; color: var(--text); }
+.pick { height: 26px; padding: 0 10px; border-radius: var(--r-s); color: var(--text); background: var(--panel-2); border: 1px solid var(--line); font-size: 12px; }
+.rules { display: flex; gap: 18px; margin-top: -4px; }
+.rules li { display: flex; align-items: center; gap: 6px; font-size: 12.5px; color: var(--text-3); }
+.rules li .glyph { width: 14px; height: 14px; }
+.rules li.met { color: var(--checked); }
+
+.btn-waiting { background: var(--panel-2); color: var(--text-2); box-shadow: inset 0 0 0 1px var(--line); }
+.wait-ring { width: 14px; height: 14px; border-radius: 50%; border: 2px solid var(--line); border-top-color: var(--text-2); }
+
+/* ---------- dialogs: one colour each, its action's ---------- */
+.dialog.wide { width: 620px; }
+.dialog h1 { display: flex; align-items: center; gap: 10px; }
+.dialog h1 .glyph { width: 18px; height: 18px; }
+.dialog.dlg-main { box-shadow: 0 24px 60px rgba(0, 0, 0, .55), inset 0 3px 0 var(--main); }
+.dialog.dlg-main h1 .glyph { color: var(--main); }
+.dialog.dlg-checked { box-shadow: 0 24px 60px rgba(0, 0, 0, .55), inset 0 3px 0 var(--checked); }
+.dialog.dlg-checked h1 .glyph { color: var(--checked); }
+.dialog.dlg-problem { box-shadow: 0 24px 60px rgba(0, 0, 0, .55), inset 0 3px 0 var(--problem); }
+.dialog.dlg-problem h1 .glyph { color: var(--problem); }
+/* One colour per dialog: its action button takes it too, and nothing in it carries a second accent. */
+.dialog .input.focus { border-color: var(--text-3); box-shadow: none; }
+.dlg-fact { margin: 0 0 18px; line-height: 1.5; }
+
+.form-grid { display: grid; grid-template-columns: 1fr 1fr 180px; gap: 12px 14px; margin: 16px 0 4px; }
+.span-2 { grid-column: span 2; }
+.swatches { display: flex; align-items: center; gap: 8px; height: 36px; }
+/* The box's own colour, offered beside the five: a ring with nothing in it, because that is what it is,
+   a tab taking the colour of the thing it belongs to rather than one of its own. */
+.swatch-none { background: none; box-shadow: inset 0 0 0 1px var(--line); }
+.swatch-none.on { box-shadow: inset 0 0 0 1px var(--text-3), 0 0 0 2px var(--panel-2), 0 0 0 4px var(--text-3); }
+.swatch { width: 22px; height: 22px; border-radius: 50%; background: var(--hue); cursor: pointer; opacity: .9; }
+.swatch.on { box-shadow: 0 0 0 2px var(--panel-2), 0 0 0 4px var(--hue); opacity: 1; }
+.sect { margin-top: 16px; padding-top: 14px; border-top: 1px solid var(--line); }
+.sect-head { display: flex; align-items: center; gap: 7px; font-size: 12px; font-weight: 600; color: var(--text-2); margin-bottom: 8px; }
+.sect-head .glyph { width: 14px; height: 14px; color: var(--text-3); }
+.sect-aside { margin-left: auto; font-weight: 400; color: var(--text-3); }
+/* The settings: the same dialog as everywhere else, with its sections one under another. The first section
+   keeps the top border off, because the dialog's own title is already above it. */
+.dlg-settings { width: 480px; }
+.dlg-settings .sect:first-of-type { margin-top: 10px; padding-top: 0; border-top: 0; }
+.dlg-settings .said { margin: 0 0 8px; }
+/* Only the path breaks, and only where it must: break-all splits any word at the edge of the line, which it
+   was doing to the sentences under it. overflow-wrap: anywhere breaks a word only when the word alone does
+   not fit, which is what a download path needs and what a sentence never hits. */
+#settings-downloads { overflow-wrap: anywhere; }
+.settings-actions { margin-top: 10px; justify-content: flex-start; }
+.size-row { display: flex; gap: 6px; }
+.size-btn { padding: 5px 10px; border: 1px solid var(--line); border-radius: 4px; background: none; color: var(--text-2); font: inherit; font-size: 12px; cursor: pointer; }
+/* The one in use carries the app's own colour, as every other chosen thing in this window does: --hue is a
+   tab's colour and there is no tab behind a dialog, so it would have fallen back to nothing here. */
+.size-btn:hover { color: var(--text); border-color: color-mix(in srgb, var(--main) 40%, var(--line)); }
+.size-btn:focus-visible { outline: 2px solid color-mix(in srgb, var(--main) 70%, var(--text)); outline-offset: 1px; }
+.size-btn.on { color: var(--text); border-color: color-mix(in srgb, var(--main) 70%, var(--line)); background: color-mix(in srgb, var(--main) 20%, transparent); }
+/* The first visit (decision O2): the one screen that asks for a box's own password. It reads as a dialog like
+   any other, because it is one; what sets it apart is what it says, not how it looks. */
+.dlg-visit { width: 500px; }
+.dlg-visit .said { margin: 0 0 10px; }
+.dlg-visit .said.problem { color: var(--problem); }
+.dlg-visit .said.ok { color: var(--checked); }
+.visit-form { margin-top: 4px; }
+.visit-label { display: flex; align-items: center; gap: 6px; margin-bottom: 6px; font-size: 12px; color: var(--text-2); }
+.visit-label .glyph { width: 14px; height: 14px; color: var(--text-3); }
+.visit-field { width: 100%; padding: 7px 9px; border: 1px solid var(--line); border-radius: 4px; background: var(--term-bg); color: var(--text); font: inherit; font-size: 13px; }
+.visit-field:focus { outline: none; border-color: color-mix(in srgb, var(--main) 65%, var(--line)); }
+.visit-field:focus-visible { outline: 2px solid color-mix(in srgb, var(--main) 70%, var(--text)); outline-offset: 1px; }
+/* The one choice beside the password: the place rows' own tick, at a dialog's size, under the field. */
+.pl-keep.visit-key { margin-top: 10px; padding: 0; height: auto; font-size: 14.5px; font-weight: 450; color: var(--text); }
+.pl-keep.visit-key input { position: absolute; }
+/* What the box printed back: its own words, so it is shown as text and nothing else, and never acted on. */
+.visit-said { margin: 8px 0 0; padding: 8px 10px; max-height: 120px; overflow: auto; border-radius: 4px; background: var(--term-bg); color: var(--term-text); font-family: 'Plex Mono', monospace; font-size: 13px; line-height: 1.5; white-space: pre-wrap; overflow-wrap: anywhere; }
+.bm-foot { display: grid; gap: 2px; }
+.bm-foot .bm-add { width: 100%; justify-content: flex-start; white-space: nowrap; }
+.bm-settings { margin-left: auto; }
+.pl-keep { display: flex; align-items: center; gap: 6px; height: 30px; padding: 0 6px; border-radius: var(--r-s); color: var(--text-2); font-size: 12.5px; cursor: pointer; white-space: nowrap; }
+.pl-keep:hover { color: var(--text); }
+.pl-keep input { position: absolute; width: 14px; height: 14px; margin: 0; opacity: 0; cursor: pointer; }
+.pl-keep-words { user-select: none; }
+/* The tick itself, wherever a checkbox of the app's own is drawn. The page's content policy allows no
+   picture but the app's own files, so the tick is the app's own glyph over a checkbox that is there and
+   cannot be seen.
+   Found by the sweep that took the morning's card out (2026-11-21): the only rule that turned the tick on
+   was written for a line in that card, so every other checkbox in the app drew an empty box whether it was
+   on or off. The Keeps running tick in the box dialog, which is how a place is marked as one that survives
+   a dead link, has never shown itself ticked. The rules are the checkbox's own now and belong to no one
+   screen. */
+.tickbox { display: grid; place-items: center; width: 14px; height: 14px; flex: none; border: 1px solid color-mix(in srgb, var(--text) 35%, transparent); border-radius: 3px; }
+.tickbox svg { width: 11px; height: 11px; opacity: 0; color: #eef2f1; }
+input:checked + .tickbox { border-color: color-mix(in srgb, var(--main) 70%, transparent); background: color-mix(in srgb, var(--main) 72%, #000); }
+input:checked + .tickbox svg { opacity: 1; }
+input:focus-visible + .tickbox { outline: 2px solid color-mix(in srgb, var(--main) 65%, var(--text)); outline-offset: 2px; }
+.place-row { display: grid; grid-template-columns: 120px 1fr 16px; align-items: center; gap: 10px; height: 32px; padding: 0 10px; margin-bottom: 4px; border-radius: var(--r); background: var(--bg); }
+.pl-name { font-weight: 500; }
+.pl-path { font-family: var(--mono); font-size: 12.5px; color: var(--text-2); }
+.pl-x { width: 14px; height: 14px; color: var(--text-3); cursor: pointer; }
+.link-btn { display: flex; align-items: center; gap: 6px; height: 28px; margin-top: 2px; padding: 0 6px; color: var(--text-2); font-size: 12.5px; }
+.link-btn .glyph { width: 14px; height: 14px; }
+.key-sect { display: flex; align-items: center; gap: 12px; margin-bottom: 18px; }
+.key-glyph { width: 18px; height: 18px; color: var(--owner); }
+.key-main { flex: 1; }
+.key-line { font-weight: 500; }
+.key-sub { font-size: 12px; color: var(--text-3); margin-top: 2px; }
+
+.step { display: grid; grid-template-columns: 26px 1fr; gap: 10px; margin-top: 16px; }
+.step-n { display: grid; place-items: center; width: 22px; height: 22px; border-radius: 50%; border: 1px solid var(--line); font-size: 12px; font-weight: 600; color: var(--text-2); }
+.step-title { font-weight: 500; margin-top: 2px; }
+.step-sub { line-height: 1.5; margin-top: 4px; }
+/* The block holds the command and the button that copies it, side by side. It used to keep the button out
+   of the way with 92px of padding on the right, which is a guess at how wide the button is: once it had been
+   pressed and said "Copied" it was wider than the guess, and it sat on top of the key in the command. The
+   row gives each of them its own room, so neither can be measured wrong. */
+.codeblock { display: flex; align-items: flex-start; gap: 10px; margin-top: 10px; padding: 10px 10px 10px 12px; border-radius: var(--r); background: var(--term-bg); border: 1px solid var(--line); }
+.codeblock code { flex: 1; min-width: 0; font: 400 12px/1.55 var(--mono); color: var(--term-text); word-break: break-all; }
+.codeblock .copy { flex: none; height: 28px; }
+.pastebox { margin-top: 8px; padding: 10px 12px; border-radius: var(--r); background: var(--bg); border: 1px solid var(--text-3); font: 400 12px/1.6 var(--mono); color: var(--text); }
+.pastebox > div { padding-left: 2ch; text-indent: -2ch; }
+.verdict { display: flex; align-items: flex-start; gap: 10px; margin: 16px 0 18px 36px; padding: 10px 12px; border-radius: var(--r); background: color-mix(in srgb, var(--checked) 11%, transparent); }
+.verdict > .glyph { margin-top: 1px; color: var(--checked); }
+.verdict-title { font-weight: 500; color: var(--text); }
+.verdict-sub { margin-top: 3px; font-size: 12px; color: var(--text-2); }
+
+.fp-pair { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 16px 0 14px; }
+.fp { padding: 10px 12px; border-radius: var(--r); background: var(--bg); border: 1px solid var(--line); }
+.fp.now { border-color: color-mix(in srgb, var(--problem) 55%, var(--line)); }
+.fp-label { font-size: 12px; color: var(--text-3); margin-bottom: 6px; }
+.fp.now .fp-label { color: var(--problem); }
+.fp-val { line-height: 1.55; color: var(--text); word-break: break-all; }
+.fp-withheld { color: var(--text-3); font-family: var(--ui); font-size: 11.5px; word-break: normal; overflow-wrap: anywhere; }
+
+/* ---------- a tab's link, said inside its terminal ---------- */
+.conn-connecting { background: var(--text-2); }
+.conn-silent, .conn-gone, .conn-stopped { background: var(--problem); }
+.sig-silent { color: var(--problem); font-family: var(--mono); font-size: 11px; }
+.sig-stopped { color: var(--problem); width: 14px; height: 14px; }
+.term-frame.linked-silent, .term-frame.linked-gone { box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--problem) 60%, transparent); }
+.term-frame.top { justify-content: flex-start; }
+.term-frame.waiting { justify-content: center; align-items: center; }
+.term-frame { position: relative; }
+.linkbar { position: absolute; z-index: 1; top: 8px; left: 8px; right: 8px; display: flex; align-items: center; gap: 10px; padding: 8px 10px 8px 12px; border-radius: var(--r-s); font: 400 12.5px/1.4 var(--ui); color: var(--text); background: color-mix(in srgb, var(--problem) 12%, var(--term-bg)); }
+.linkbar > .glyph { color: var(--problem); }
+.term-frame.linked-silent .scrolled-out, .term-frame.linked-gone .scrolled-out { visibility: hidden; }
+.linkbar { box-shadow: 0 6px 18px rgba(0, 0, 0, .35); }
+.linkbar b { font-weight: 600; color: var(--problem); }
+.lb-main { flex: 1; }
+.lb-aside { color: var(--text-3); font-size: 12px; }
+.lb-btn { display: flex; align-items: center; gap: 6px; height: 28px; padding: 0 10px; border-radius: var(--r-s); color: var(--text); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--problem) 45%, var(--line)); white-space: nowrap; }
+.lb-btn .glyph { width: 14px; height: 14px; }
+.lb-btn.quiet { box-shadow: inset 0 0 0 1px var(--line); color: var(--text-2); }
+.block.ended .g-mark { background: var(--text-3); }
+.opening { width: 470px; font-family: var(--ui); font-size: 13px; }
+.op-title { display: flex; align-items: center; gap: 9px; font-size: 15px; font-weight: 500; color: var(--text); margin-bottom: 14px; }
+.op-row { display: grid; grid-template-columns: 18px 1fr auto; align-items: center; gap: 10px; height: 30px; color: var(--text-2); }
+.op-row .glyph { width: 14px; height: 14px; }
+.op-row.done .glyph { color: var(--checked); }
+.op-row.done .op-what { color: var(--text); }
+.op-row.now .op-what { color: var(--text); font-weight: 500; }
+.op-row.later { color: var(--text-3); }
+.op-detail { font-family: var(--mono); font-size: 11.5px; color: var(--text-3); }
+.op-spin { width: 12px; height: 12px; border-radius: 50%; border: 2px solid var(--line); border-top-color: var(--main); }
+.op-dot { width: 6px; height: 6px; margin-left: 4px; border-radius: 50%; background: var(--line); }
+.waiting-rows { display: flex; align-items: center; justify-content: center; gap: 10px; color: var(--text-3); font-size: 12.5px; }
+.held { color: var(--problem); }
+.says { display: flex; align-items: center; gap: 9px; height: 30px; margin: 0 0 6px 30px; padding: 0 10px; border-radius: var(--r-s); border: 1px solid var(--line); font: 400 12.5px var(--ui); color: var(--text-2); cursor: pointer; }
+.says > .glyph { width: 14px; height: 14px; color: var(--text-3); }
+.says-flag { color: var(--problem); font-family: var(--mono); font-size: 12px; }
+.says-open { margin-left: auto; width: 12px; height: 12px; color: var(--text-3); transform: rotate(90deg); }
+.g-mark.now { background: var(--box-1); }
+.s-rtt.problem, .s-conn.st-silent, .s-conn.st-gone { color: var(--problem); }
+
+/* ---------- fields, as every field in Berth is drawn (decided 2026-11-16, from an Add region dialog) ---------- */
+.field-label { display: flex; align-items: center; gap: 6px; }
+.field-label .glyph { width: 14px; height: 14px; color: var(--text-3); }
+.input.sized { width: calc(var(--w) + 24px); max-width: 100%; }
+.field:has(.input.sized) { flex: none; }
+.input.mono .val, .input.mono .example { font-family: var(--mono); font-size: 12.5px; }
+.example { color: var(--text-3); white-space: nowrap; }
+.check { display: flex; align-items: center; gap: 5px; font-size: 12px; color: var(--text-3); white-space: nowrap; }
+.check .glyph { width: 13px; height: 13px; }
+.check-ok { color: color-mix(in srgb, var(--checked) 85%, var(--text-2)); }
+.check-fix { color: var(--problem); }
+.check-hint { color: var(--text-3); }
+.row { display: flex; align-items: flex-start; gap: 18px; flex-wrap: wrap; }
+.sect.first { margin-top: 14px; padding-top: 0; border-top: 0; }
+.sect-head { text-transform: none; letter-spacing: .02em; color: var(--text); font-weight: 600; font-size: 12.5px; padding-bottom: 6px; margin-bottom: 10px; border-bottom: 1px solid color-mix(in srgb, var(--line) 70%, transparent); }
+.sect-head .glyph { color: var(--main); }
+.sect { border-top: 0; padding-top: 0; margin-top: 18px; }
+.places { margin-top: 12px; display: flex; flex-direction: column; gap: 6px; }
+.places-head { display: flex; gap: 10px; font-size: 12px; color: var(--text-2); }
+.places-head span { display: flex; align-items: center; gap: 6px; }
+.places-head span:first-child { width: calc(14ch + 24px); }
+.places-head .glyph { width: 14px; height: 14px; color: var(--text-3); }
+.place-edit { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.place-edit .input { height: 32px; }
+.row-check { flex-basis: 100%; padding-left: calc(14ch + 34px); margin-top: -2px; }
+.dlg-actions { align-items: center; }
+.to-fix { margin-right: auto; display: flex; align-items: center; gap: 6px; font-size: 12.5px; color: var(--problem); }
+.to-fix .glyph { width: 14px; height: 14px; }
+.input.picker { padding-right: 4px; }
+.pick { display: flex; align-items: center; gap: 6px; }
+.pick .glyph { width: 13px; height: 13px; }
+.gate-check { margin-top: -6px; }
+.caret-bar.first { margin-left: 0; margin-right: -4px; }
+.input.focus-wrong { box-shadow: 0 0 0 3px color-mix(in srgb, var(--problem) 16%, transparent); }
+.step-title { display: flex; align-items: center; gap: 7px; }
+.step-title .glyph { width: 14px; height: 14px; color: var(--text-3); }
+.fp-label { display: flex; align-items: center; gap: 6px; }
+.fp-label .glyph { width: 13px; height: 13px; }
+.dialog.wide { max-height: calc(100vh - 24px); overflow: hidden; }
+.dialog.two { width: 900px; padding: 20px 24px 18px; }
+.cols { display: grid; grid-template-columns: 1fr 1fr; gap: 0 32px; }
+.col { min-width: 0; }
+.col + .col { padding-left: 28px; border-left: 1px solid color-mix(in srgb, var(--line) 70%, transparent); }
+.dialog.two .input { height: 32px; }
+.dialog.two .sect { margin-top: 14px; }
+.dialog.two .sect.first { margin-top: 12px; }
+.places.tight { margin-top: 0; }
+.key-sect.first-gap { margin-top: 18px; padding-top: 14px; border-top: 1px solid color-mix(in srgb, var(--line) 70%, transparent); flex-wrap: wrap; }
+.dialog.two .dlg-actions { margin-top: 16px; padding-top: 14px; border-top: 1px solid var(--line); }
+.dialog.two .place-edit .input.sized:first-child { --w: 11ch !important; }
+.places-head span:first-child { width: calc(11ch + 24px); }
+.row-check { padding-left: calc(11ch + 34px); }
+.kb-sep { width: 1px; height: 10px; margin: 0 6px; background: var(--line); }
+
+/* ---------- real fields: an input inside the drawn field ---------- */
+.input input { all: unset; flex: 1; min-width: 0; height: 100%; font: inherit; color: inherit; caret-color: var(--text); cursor: text; }
+/* The box around a field is part of the field to a hand: the strips of padding either side of it must say
+   the same thing the field does, or the pointer flickers between an arrow and a bar across one control.
+   `all: unset` above had taken the pointer off every field in the app (his, 2026-11-22: "The coursr is
+   stil larrow when aiming at field"). The picker holds no field, only a path and a button, so it keeps
+   the arrow. */
+.input { cursor: text; }
+.input.picker { cursor: default; }
+.input input[type='password'] { letter-spacing: 2px; font-size: 15px; }
+.input input::placeholder { color: var(--text-3); letter-spacing: 0; font-size: 13px; }
+.input:focus-within { border-color: var(--main); box-shadow: 0 0 0 3px color-mix(in srgb, var(--main) 18%, transparent); }
+.input.wrong:focus-within { border-color: var(--problem); box-shadow: 0 0 0 3px color-mix(in srgb, var(--problem) 16%, transparent); }
+.pick:focus-visible, .gate .btn:focus-visible, .tab-close:focus-visible, .new-tab:focus-visible { outline: 2px solid var(--text-3); outline-offset: 2px; }
+.gate-go { display: flex; flex-direction: column; gap: 8px; }
+.gate-go .to-fix { margin: 0; }
+.gate-center { justify-content: center; }
+.gate-wrap { white-space: normal; align-items: flex-start; line-height: 1.5; }
+.tab-close { display: grid; place-items: center; }
+.tabbar.scaffold { height: 36px; }
+/* Every tab stays in sight. Tabs are 168 wide, or their words' width, while there is room; in a narrower window, or with more tabs, they
+   all narrow together and their words are cut with a mark, the place first. None ever slides past the edge, and
+   the button that opens one more stays where it can be pressed (found 2026-11-16: at 1024 wide, tabs six and
+   seven of seven were out of the window). The tab in front keeps enough width to say which box it is. */
+.tab-group { flex: 0 1 auto; min-width: 0; }
+/* At least 168 wide, or this tab's share of the bar when all of them would not fit (--n is how many tabs there
+   are); as wide as its words beyond that while there is room. */
+.tab-groups { container-type: inline-size; }
+.tab { flex: 0 1 auto; min-width: min(168px, calc((100cqw - 48px) / var(--n, 1) - 10px)); }
+.tab.active { min-width: max(92px, min(168px, calc((100cqw - 48px) / var(--n, 1) - 10px))); }
+.tab-box { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tab-place { flex: 0 20 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tab-end { flex: none; }
+.tab-groups > .new-tab { flex: none; }
+.scaffold .tab-groups { gap: 2px; }
+.scaffold .tab-end { padding-left: 2px; }
+.scaffold .new-tab { margin-left: 6px; }
+/* Every press answers at once: whatever can be pressed shows the press itself, before anything it causes. */
+.new-tab:active, .tab-close:active, .pick:active, .tool:active, .ft-btn:active { background: color-mix(in srgb, var(--text) 12%, transparent); }
+/* Pressed, a button moves: brightness alone is easy to miss on a dark surface. */
+.btn:active { filter: brightness(1.12); transform: translateY(1px); }
+/* Copy, having copied. Its own colour says it worked, and it holds that look long enough to be read. */
+.btn.copied { color: var(--checked); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--checked) 55%, var(--line)); }
+/* A tab too, the front one included: a press on the tab already in front changes nothing else, so the press
+   itself is what shows. */
+.tab:active { filter: brightness(1.12); }
+
+/* The first-connection check: a box that answered with another identity, or could not be reached. */
+.fp-pair.indent, .dlg-fact.indent { margin-left: 36px; }
+.reach-bar { display: flex; align-items: center; gap: 10px; margin-top: 8px; padding: 10px 12px; border-radius: var(--r); background: color-mix(in srgb, var(--problem) 10%, transparent); border: 1px solid color-mix(in srgb, var(--problem) 35%, transparent); }
+.reach-bar > .glyph { width: 16px; height: 16px; color: var(--problem); flex: none; }
+.reach-bar > div { flex: 1; min-width: 0; }
+.reach-title { font-weight: 500; color: var(--text); }
+.reach-sub { margin-top: 3px; line-height: 1.5; }
+.dlg-actions.gap-top { margin-top: 18px; }
+/* A box's tabs folded into one when the bar is full: the count opens them as a list. */
+.tab-group.folded { position: relative; }
+.fold-n { display: inline-flex; align-items: center; gap: 3px; height: 20px; padding: 0 5px 0 6px; border-radius: var(--r-s); background: color-mix(in srgb, var(--hue) 18%, transparent); color: var(--text); font: 600 11.5px/1 var(--ui); cursor: pointer; }
+.fold-n .caret { width: 11px; height: 11px; color: var(--text-2); transform: rotate(90deg); }
+.fold-n.open, .fold-n:active { background: color-mix(in srgb, var(--hue) 32%, transparent); }
+.fold-dot { width: 5px; height: 5px; border-radius: 50%; background: var(--text-2); }
+.fold-menu { position: absolute; z-index: 20; top: 40px; left: 0; min-width: 210px; padding: 4px; border: 1px solid var(--line); border-top: 2px solid var(--hue); border-radius: var(--r); background: var(--panel-2); box-shadow: 0 12px 30px rgba(0, 0, 0, .4); }
+.fm-row { display: flex; align-items: center; gap: 8px; height: 30px; padding: 0 8px; border-radius: var(--r-s); cursor: pointer; }
+.fm-row.front { background: color-mix(in srgb, var(--hue) 14%, transparent); }
+.fm-glyph { width: 14px; height: 14px; color: var(--text-3); }
+.fm-place { flex: 1; font-size: 13.5px; }
+.fm-x { width: 13px; height: 13px; color: var(--text-3); }
+
+/* ---------- the window, unlocked: the bar and the status line are the shell's; the middle is the tab in front ---------- */
+html[data-gate='unlocked'], html[data-gate='unlocked'] body { background: transparent; }
+.window.live { grid-template-rows: 34px 36px 1fr 30px; }
+.window.live .middle { position: relative; display: grid; place-items: center; min-height: 0; }
+.window.live .middle:has(.first-use) { background: var(--bg); }
+.first-use { display: flex; flex-direction: column; align-items: center; gap: 22px; }
+.first-use > .mark { width: 56px; height: 56px; opacity: .55; }
+/* The morning: what was open last time, each with a tick. It sits above the boxes, because what he did
+   yesterday is the likelier answer than starting again from the list, and it goes the moment he answers. */
+/* The first screen: a column per box, its places under it, which is the session list he already works
+   from. No card, no question (his, 2026-11-21). */
+.fu-boxes { display: flex; flex-direction: column; align-items: stretch; gap: 10px; width: 300px; max-width: 90vw; }
+.fu-group { display: flex; flex-direction: column; gap: 2px; }
+.fu-place { display: flex; align-items: center; gap: 8px; height: 26px; margin-left: 12px; padding: 0 10px; border: 0; border-radius: var(--r-s); background: none; color: var(--text-2); font: inherit; font-size: 12.5px; text-align: left; cursor: pointer; }
+.fu-place:hover { background: color-mix(in srgb, var(--hue) 12%, transparent); color: var(--text); }
+.fu-place:active { filter: brightness(1.12); }
+.fu-place svg { width: 12px; height: 12px; flex: none; color: color-mix(in srgb, var(--hue) 70%, var(--text-2)); }
+.fu-place:focus-visible, .fu-box:focus-visible { outline: 2px solid color-mix(in srgb, var(--main) 65%, var(--text)); outline-offset: 2px; }
+.fu-box { display: flex; align-items: center; gap: 9px; height: 34px; padding: 0 14px 0 12px; border-radius: var(--r); background: var(--panel-2); border: 1px solid var(--line); box-shadow: inset 0 2px 0 color-mix(in srgb, var(--hue) 70%, transparent); color: var(--text); font-size: 13.5px; cursor: pointer; }
+.fu-box:hover { background: color-mix(in srgb, var(--hue) 10%, var(--panel-2)); }
+.fu-box:active { filter: brightness(1.12); }
+.tab .tab-close { display: grid; place-items: center; width: 20px; height: 20px; margin-right: -4px; border-radius: var(--r-s); }
+.tab .tab-close:hover { background: color-mix(in srgb, var(--text) 8%, transparent); }
+.menu-away { position: fixed; inset: 0; z-index: 15; }
+.box-menu { z-index: 20; }
+.bm-filter { display: flex; align-items: center; gap: 7px; height: 28px; padding: 0 8px; font-family: var(--mono); font-size: 12.5px; color: var(--text); border-bottom: 1px solid var(--line); margin-bottom: 4px; }
+.bm-filter .glyph { width: 13px; height: 13px; color: var(--text-3); }
+.bm-fault { display: flex; align-items: center; gap: 7px; padding: 6px 8px; font-size: 12px; color: var(--problem); }
+.bm-fault .glyph { width: 13px; height: 13px; }
+.bm-row { position: relative; }
+.bm-row.hot, .bm-row:hover { background: color-mix(in srgb, var(--text) 6%, transparent); }
+.bm-unchecked { width: 13px; height: 13px; color: var(--text-3); }
+.bm-places { position: absolute; top: -5px; left: calc(100% + 6px); width: 190px; padding: 4px; border: 1px solid var(--line); border-top: 2px solid var(--hue); border-radius: var(--r); background: var(--panel-2); box-shadow: 0 12px 30px rgba(0, 0, 0, .4); }
+.pl-x-btn, .fm-x-btn { display: grid; place-items: center; width: 22px; height: 22px; border-radius: var(--r-s); color: var(--text-3); }
+.pl-x-btn:hover, .fm-x-btn:hover { background: color-mix(in srgb, var(--text) 8%, transparent); }
+textarea.pastebox { display: block; box-sizing: border-box; width: 100%; min-height: 64px; resize: none; outline: none; }
+textarea.pastebox::placeholder { color: var(--text-3); }
+textarea.pastebox:focus { border-color: var(--text-2); }
+.step-main .check { margin-top: 7px; white-space: normal; }
+.wait-ring.small { width: 11px; height: 11px; border-width: 1.5px; }
+.status .s-tab { color: var(--text); }
+.status .s-last { margin-left: auto; overflow: hidden; text-overflow: ellipsis; }
+/* One colour per dialog: a field being typed in is outlined in a quiet neutral, not the main colour. */
+.dialog .input:focus-within { border-color: var(--text-3); box-shadow: none; }
+.dialog .input.wrong:focus-within { border-color: var(--problem); box-shadow: none; }
+/* The box's colour as an option inside its name field (decided 2026-11-16: the row of colours took the
+   middle of the dialog from the values that matter). */
+.input.hued input { color: var(--hue); font-weight: 600; }
+.hue-pick-wrap { position: relative; display: flex; align-items: center; margin-right: -6px; }
+.hue-pick { display: flex; align-items: center; gap: 3px; height: 24px; padding: 0 4px 0 6px; border-radius: var(--r-s); cursor: pointer; }
+.hue-pick:hover, .hue-pick.open { background: color-mix(in srgb, var(--text) 8%, transparent); }
+.hue-pick .caret { width: 11px; height: 11px; color: var(--text-3); transform: rotate(90deg); }
+.swatch.small { width: 14px; height: 14px; opacity: 1; cursor: pointer; }
+.hue-menu { position: absolute; z-index: 5; top: 30px; right: -6px; display: flex; gap: 8px; padding: 8px 10px; border: 1px solid var(--line); border-radius: var(--r); background: var(--panel-2); box-shadow: 0 12px 30px rgba(0, 0, 0, .4); }
+
+/* A paste, read before it is sent (ui/pastedialog.tsx). */
+#paste .said { margin: 0 0 10px; }
+#paste .odd { margin: 0 0 12px; padding: 10px 12px; list-style: none; display: flex; flex-direction: column; gap: 6px; border-radius: 4px; background: color-mix(in srgb, var(--problem) 10%, transparent); }
+#paste .odd li { display: flex; align-items: center; gap: 10px; }
+#paste .odd li .glyph { color: var(--problem); flex: none; }
+#paste .odd li .where { color: var(--text-3); min-width: 150px; }
+#paste .odd li .what { flex: 1; }
+#paste .odd li .shown { font-family: var(--mono); color: var(--text-3); }
+#paste .odd li.more { color: var(--text-3); padding-left: 26px; }
+#paste .paste-lines { margin: 0 0 14px; padding: 10px 0; max-height: 320px; overflow: auto; list-style: none; counter-reset: line; border-radius: 4px; background: var(--term-bg); }
+#paste .paste-lines li { counter-increment: line; display: flex; gap: 12px; padding: 0 12px; }
+#paste .paste-lines li::before { content: counter(line); min-width: 28px; text-align: right; color: var(--text-3); font: 400 12px/1.6 var(--mono); }
+#paste .paste-lines li code { font: 400 12.5px/1.6 var(--mono); white-space: pre; }
+#paste .paste-lines li[data-odd] { background: color-mix(in srgb, var(--problem) 12%, transparent); }
+#paste .btn kbd { margin-left: 8px; padding: 1px 5px; border-radius: 2px; background: rgba(0, 0, 0, .3); font: 500 11px/1.4 var(--mono); }
+
+/* An address a box printed, shown whole before anything opens (ui/linkdialog.tsx). */
+#link .said { margin: 0 0 10px; }
+#link .link-url { margin: 0 0 14px; padding: 10px 12px; border-radius: 4px; background: var(--term-bg); }
+#link .link-url code { font: 400 13px/1.5 var(--mono); color: var(--text); word-break: break-all; }
+#link .btn kbd { margin-left: 8px; padding: 1px 5px; border-radius: 2px; background: rgba(0, 0, 0, .3); font: 500 11px/1.4 var(--mono); }
+
+/* Edit and Delete, on each box's own row in the Boxes menu, and the question Delete asks. */
+/* Edit and Delete appear when the row is hovered or has the keyboard in it, and their room is always there.
+   They used to be taken out of the row entirely and put back on hover, so arriving on a row made it grow and
+   pushed the box's name into wrapping (the owner, 2026-11-17). Nothing a person is pointing at may move under them.
+   They keep their place in the keyboard's order while invisible, so Tab still reaches them, and take no clicks
+   until they can be seen, so the row itself cannot be edited by a press meant for the row. */
+.bm-acts { display: flex; gap: 2px; margin-left: 8px; opacity: 0; pointer-events: none; }
+.bm-row:hover > .bm-acts, .bm-row:focus-within > .bm-acts { opacity: 1; pointer-events: auto; }
+.bm-act { display: flex; align-items: center; justify-content: center; width: 24px; height: 22px; padding: 0; border: 0; border-radius: 3px; background: transparent; color: var(--text-3); cursor: pointer; }
+.bm-act:hover { background: var(--panel-2); color: var(--text); }
+.bm-act.remove:hover { background: color-mix(in srgb, var(--remove) 22%, transparent); color: var(--remove); }
+.dialog.dlg-remove { box-shadow: 0 24px 60px rgba(0, 0, 0, .55), inset 0 3px 0 var(--remove); }
+.dialog.dlg-remove h1 .glyph { color: var(--remove); }
+/* What a question says goes with it: one look for every dialog that ends something, not one per dialog. These
+   were written against #remove-box alone, so the closing question, which is the same kind of question and uses
+   the same shell, came out with none of it: a bare line of text run into the paragraph under it. */
+.dlg-remove .goes { margin: 0 0 12px; padding: 10px 12px; list-style: none; display: flex; flex-direction: column; gap: 8px; border-radius: 4px; background: var(--term-bg); }
+.dlg-remove .goes li { display: flex; align-items: center; gap: 10px; }
+.dlg-remove .goes li .glyph { flex: none; color: var(--text-3); }
+.dlg-remove .goes li .quiet { color: var(--text-3); }
+.dlg-remove .said.quiet { margin: 0 0 14px; }
+#remove-box .btn kbd { margin-left: 8px; padding: 1px 5px; border-radius: 2px; background: rgba(0, 0, 0, .3); font: 500 11px/1.4 var(--mono); }
+/* The identity a box is pinned to, in Edit box. */
+#add-box .key-sub.mono { font-family: var(--mono); }
+/* The key section carries its own button at the end of the row: use a key file, or let Berth make one. The
+   name of a chosen file can be long, so the words take what room is left and the button keeps its own. */
+.key-sect .key-main { min-width: 0; }
+.key-sect .key-line { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.key-sect > .btn { flex: none; margin-left: auto; }
+.key-sect .check { margin-top: 3px; }
+#add-box #edit-pinned .btn { margin-left: auto; }
+
+/* ---------- what a person reads in a dialog ---------- */
+/* BUILD-RULES 2.14: text people read at length is at least 14.5px at weight 450, and 4.5:1 or better
+   against its own surface. Every sentence in every dialog was 12px, 12.5px or the body's 13px, and the
+   quiet ones took --text-3, which measures 4.30:1 on --panel-2 and 4.69:1 on --panel: below the 4.5:1
+   a person reading is owed. That is what "the font in dialogs is barely readable" was (his #16).
+   One rule owns it, so a new dialog cannot be born small: the per-dialog font-size and colour that used
+   to sit on each of these was taken off rather than overridden, because a second opinion further down
+   the file is how the glyph palette came to have no effect at all.
+   Quiet prose is still quiet: it stays --text-2 and carries its quietness in weight, not in a fade,
+   which 2.14 forbids. A sentence that carries a verdict keeps its own colour (.problem, .ok). */
+.dlg-lead, .dlg-fact, .gate-lead, .gate-fact, .step-sub, .reach-sub,
+.dlg-remove .goes li, #paste .odd li,
+.dialog .said, .gate .said, #paste .said, #link .said {
+  font-size: 14.5px;
+  font-weight: 450;
+  line-height: 1.5;
+  color: var(--text);
+}
+/* The quiet half of a dialog's words: what stands under the sentence that answers the question. 2.14 sets
+   one floor for everything a person reads, so quiet can no longer be a smaller size or a fade; it is the one
+   step of colour that is still above the floor. --text is 8.95:1 on a dialog and --text-2 is 5.66:1, so both
+   halves are read and the dialogs gain the order they had been faking with size. */
+.dlg-fact, .gate-fact, .step-sub, .reach-sub,
+.dialog .said.quiet, .gate .said.quiet, #paste .said.quiet { color: var(--text-2); }
+.dialog .said.problem, .gate .said.problem { color: var(--problem); }
+.dialog .said.ok, .gate .said.ok { color: var(--checked); }
+/* A fingerprint is compared character by character against what a box printed, which is the closest
+   reading in the app; mono at 13.5px keeps the digits apart without widening its box. */
+.fp-val, .verdict-sub.mono, .key-sub.mono { font-size: 13.5px; }
+
+/* Bringing his MobaXterm sessions in. The list can be long, so it scrolls inside the dialog and the dialog
+   itself stays where every other question stands: the middle of the window, one place for all of them. */
+.dialog.dlg-moba { width: min(640px, 92vw); }
+.moba-rows { margin: 0 0 12px; max-height: min(46vh, 420px); overflow: auto; border-radius: 4px; background: var(--term-bg); }
+.moba-row { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 4px 10px; padding: 8px 12px; cursor: pointer; }
+.moba-row + .moba-row { border-top: 1px solid var(--line); }
+.moba-row:hover { background: color-mix(in srgb, var(--text) 6%, transparent); }
+.moba-tick { position: relative; display: flex; align-items: center; }
+.moba-tick input { position: absolute; width: 14px; height: 14px; margin: 0; opacity: 0; cursor: pointer; }
+.moba-name { color: var(--text); font-weight: 600; }
+.moba-who { color: var(--text-2); font-family: var(--mono); font-size: 12px; }
+.moba-folder { grid-column: 2; color: var(--text-3); font-size: 12px; }
+.moba-key, .moba-same, .moba-who { grid-column: 2 / -1; font-size: 12px; }
+.moba-already .moba-name { color: var(--text-3); }
+.moba-pass { display: grid; grid-template-columns: 1fr auto; align-items: end; gap: 8px; margin: 0 0 12px; }
+.moba-pass .field-label { grid-column: 1 / -1; }
+.moba-pass .input { min-width: 0; }
+
+/* The toast: the footer's own sentence, said once over the window and gone again (his, 2026-11-26, "the
+   look buried in footer"). It sits under the tab strip rather than over the middle of the window, because
+   the middle is where questions stand and a toast is not one: it cannot be pressed and must not look as
+   though it can. --checked for something that happened, --remove for something that did not; both are this
+   palette's own meanings, neither is --problem, which is kept for real problems. */
+.toast {
+  /* Only ever drawn with no tab open, so the window's own middle is the right place for it. With a tab
+     open this surface lies under the tab's view and nothing drawn here can be seen: the tab draws its own,
+     over its own terminal (tab.css, .toast-in-tab). */
+  position: fixed;
+  top: 108px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 40;
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  max-width: 44%;
+  padding: 11px 18px 11px 14px;
+  font-size: 14.5px;
+  font-weight: 450;
+  color: var(--text);
+  background: var(--panel-2);
+  border-radius: 5px;
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--checked) 55%, var(--line)), 0 8px 20px rgba(0, 0, 0, .40);
+  opacity: 1;
+  transition: opacity .30s ease, transform .30s ease;
+}
+.toast .glyph { color: var(--checked); flex: none; }
+.toast-bad { box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--remove) 60%, var(--line)), 0 8px 20px rgba(0, 0, 0, .40); }
+.toast-bad .glyph { color: var(--remove); }
+.toast-said { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.toast-going { opacity: 0; transform: translateX(-50%) translateY(-6px); }
+
+/* ---- Berth's own folder chooser (F6, his, 2026-12-22), as the mockup he took ---- */
+#land { width: 640px; }
+.land-path { display: block; width: 100%; box-sizing: border-box; margin: 6px 0 8px; padding: 8px 10px; border: 1px solid color-mix(in srgb, var(--text) 14%, transparent); border-radius: var(--r-s); background: var(--term-bg); color: var(--text); font-family: 'Plex Mono', monospace; font-size: 13px; outline: none; }
+.land-path:focus { border-color: color-mix(in srgb, var(--main) 60%, transparent); }
+.land-tree { height: 406px; overflow: auto; border-radius: var(--r-s); background: color-mix(in srgb, var(--panel-2) 60%, transparent); padding: 6px 0; outline: none; }
+.land-tree:focus-visible { box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--main) 50%, transparent); }
+.land-sep { height: 1px; margin: 6px 12px; background: color-mix(in srgb, var(--text) 10%, transparent); }
+.land-row { display: flex; align-items: center; height: 24px; padding: 0 10px 0 8px; font-size: 13px; color: var(--text); cursor: pointer; user-select: none; }
+.land-row:hover { background: color-mix(in srgb, var(--text) 6%, transparent); }
+.land-row.here { background: color-mix(in srgb, var(--main) 24%, transparent); box-shadow: inset 2px 0 0 var(--main); }
+.land-row.here .land-name { font-weight: 500; }
+/* The lines that join each folder to its parent: one 18 px column a level, dotted, as a tree draws them. */
+.land-g { position: relative; flex: none; width: 18px; height: 24px; }
+.land-g.run::before, .land-g.tee::before, .land-g.corner::before { content: ''; position: absolute; left: 8px; top: 0; bottom: 0; border-left: 1px dotted color-mix(in srgb, var(--text) 30%, transparent); }
+.land-g.corner::before { bottom: 50%; }
+.land-g.tee::after, .land-g.corner::after { content: ''; position: absolute; left: 9px; right: 0; top: 50%; border-top: 1px dotted color-mix(in srgb, var(--text) 30%, transparent); }
+.land-chev { position: absolute; z-index: 1; left: 2px; top: 6px; width: 13px; height: 13px; display: grid; place-items: center; border-radius: 3px; background: var(--panel); color: var(--text-2); }
+.land-chev svg { width: 11px; height: 11px; }
+.land-chev.open svg { transform: rotate(90deg); }
+.land-ico { display: inline-flex; margin: 0 7px 0 3px; }
+.land-ico svg { width: 16px; height: 16px; }
+/* A colour a kind: hue is the meaning, kept low as the rest of the app is. */
+.k-folder svg { color: #c9a75e; fill: color-mix(in srgb, #c9a75e 22%, transparent); }
+.k-drive svg, .k-cloud svg { color: #86a3bf; fill: color-mix(in srgb, #86a3bf 16%, transparent); }
+.k-known svg { color: #6fb3a6; }
+.land-fault { margin-left: 10px; font-size: 12px; color: var(--problem); }
+.land-naming { cursor: default; }
+.land-naming:hover { background: none; }
+.land-name-field { flex: 1; min-width: 0; height: 20px; padding: 0 6px; border: 1px solid color-mix(in srgb, var(--main) 60%, transparent); border-radius: 3px; background: var(--term-bg); color: var(--text); font: inherit; outline: none; }
+.land-said { min-height: 18px; margin: 6px 0 0; font-size: 12.5px; color: var(--text-2); }
+.land-said.bad { color: var(--problem); }
+.land-space { flex: 1; }
+
+/* ---- H1 (2026-12-22): a box's Trust or sign-in, in that box's tab ----
+   In front, its card stands in the tab area (below the strip, above the status line) on the tab's own ground,
+   with the strip live above it; put away, it keeps what was typed and is not drawn. 70 px is main's BAR. */
+.ask-in-tab .scrim { inset: 70px 0 var(--status-h, 0) 0; background: var(--bg); }
+.ask-in-tab.away { display: none; }
+/* What a box waits on, on its strip entry or its tab: amber, a thing waiting on him. */
+.ask-chip { display: inline-flex; align-items: center; gap: 4px; padding: 1px 6px; border-radius: 4px; font-size: 11.5px; color: #c9a75e; background: color-mix(in srgb, #c9a75e 14%, transparent); white-space: nowrap; }
+.ask-chip .glyph { width: 12px; height: 12px; }
+.tab.ask-tab .tab-box { color: var(--hue); }
+.conn-waiting { background: #c9a75e; } /* H1: a box waiting on its Trust or sign-in */

@@ -1,0 +1,28 @@
+# Change this file in a pull request to ask CI for the Windows run (it costs more runner time than Linux,
+# so it does not run on every pull request). Write the date and why.
+2026-11-15: first Windows run of the skeleton and its packages.
+2026-11-15: the meter, measured on Windows for the first time.
+2026-11-16: the locked list's sealing (Argon2id, XChaCha20-Poly1305) tested on Windows for the first time.
+2026-11-16: the lab's fault proxy (resets and refusals as Windows reports them).
+2026-11-16: the engine's SSH link (connection errors as Windows reports them).
+2026-11-16: the engine program for real (its tests start the built program on Windows).
+2026-11-16: the list on disk (replacing a file whole, as Windows does it).
+2026-11-16: the key process (its tests start the built program and write the list on a Windows disk).
+2026-11-16: the lock: the key process started by the app, the password screens, on Windows.
+2026-11-16: the first-connection check's engine side (asking a box who it is, on Windows sockets).
+2026-11-16: a box for real: the engine and the lab's SSH server over Windows sockets, signed in by the key process.
+2026-11-16: the box screens by real clicks and keys (Add box, the check, the Boxes menu, folded tabs) on Windows.
+2026-11-16: the box's colour as an option in its name field.
+2026-11-16: the terminal for real (xterm.js in the tab's view, its guards, the clipboard rule) on Windows.
+2026-11-16: the terminal's link states (the stages, the folded sign-in line, the bars) and a new session, on Windows.
+2026-11-16: the paste path: the clipboard read by main for a key or click it saw, and the preview, on Windows.
+2026-11-16: addresses a box prints: a plain click opens nothing, Ctrl+click asks first, on Windows.
+2026-11-16: Edit box, Forget its identity and Delete box, driven by hand, on Windows.
+2026-11-16: the installer: the release zip unpacked, install.ps1 and uninstall.ps1 driven for real on Windows.
+2026-11-16: the program file is Berth.exe, and the packages are named for it.
+2026-11-16: the network listener on Windows, through Chromium's own proxy switch; and memory measured with every terminal holding a full scrollback.
+2026-11-17: the engine's own tests really run on Windows, and the step can fail. Every file test of the engine had been failing there, unseen, because the step was piped through grep and took grep's verdict; a release run found it. The lab's file server also mixed a box's slashes with Windows' backslashes.
+2026-11-20: the four faults the first release run found on Windows, read again. The head and the rows now take one column definition as a subgrid, the name holds the wider half of the row at every size, and the lab refuses to send a press to a control that is not on the screen, which is what made the sort and the find field look broken there.
+2026-11-20: the head and the rows at 100 per cent, again. The question is asked with the numbers it used in the answer this time, and every failed read of a page names the script that failed, because a fault that will not say where it is costs a push and a run per guess.
+2026-11-20 (2): the last two the gate had, both named by their own numbers rather than guessed at. A scroll measured from a known place instead of wherever the list was left, and a read of the screen that says it found nothing instead of throwing and taking the rest of the run with it.
+2026-11-20 (3): the path bar, now a row of pressable steps rather than one line of text. The last layout change in this pane is the one the Windows gate caught, so this one is read there before it lands.

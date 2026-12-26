@@ -1,0 +1,63 @@
+/* One family of questions, for every page that asks one.
+ *
+ * It was written twice: the window's own dialogs in berth.css and the file pane's in tab.css, each with its
+ * own width, padding, corners, colours and buttons. Nobody designed two families; they drifted because they
+ * lived in two files, and he met them side by side: "the dialog of deleting is a different dialog than
+ * replacing than closing, they are completely different family" (2026-11-21). So the shape lives here, in
+ * one file that both pages load, and a change to a question is a change to every question.
+ *
+ * The shape of every one of them:
+ *   a head: one glyph, and what is about to happen in a few words;
+ *   a body: the things themselves, named, sized, placed. Not sentences about them;
+ *   at most one line of words, where something cannot be seen by looking (what cannot be undone, where it
+ *     would land);
+ *   the answers, at the foot, each on a surface: the way out first, the thing itself last.
+ */
+
+.ask-middle, .scrim { position: absolute; inset: 0 0 var(--status-h, 0) 0; z-index: 10; display: grid; place-items: center; background: rgba(5, 8, 12, .55); }
+/* In a tab's own page there is no status row of the window's to leave clear, and the layer is fixed. */
+.ask-middle { position: fixed; inset: 0; z-index: 40; }
+
+.ask, .dialog { width: 440px; max-width: 92vw; padding: 22px 24px 20px; border-radius: calc(var(--r, 5px) * 2); background: var(--panel-2); border: 1px solid var(--line); box-shadow: 0 24px 60px rgba(0, 0, 0, .55), inset 0 3px 0 var(--remove); }
+/* A dialog of the window's own takes the app's main colour unless it says otherwise. It took the delete
+   colour until 2026-12-21, so settings, the list password, the MobaXterm list, Name this tab and the
+   sign-in all wore the edge that means something is about to go. Every dialog that removes anything says
+   dlg-remove itself. */
+.dialog { box-shadow: 0 24px 60px rgba(0, 0, 0, .55), inset 0 3px 0 var(--main); }
+.ask-head, .dialog h1 { display: flex; align-items: center; gap: 9px; margin: 0 0 8px; font-size: 18px; font-weight: 600; color: var(--text); }
+.ask-head .glyph, .ask-head .fb-glyph, .dialog h1 .glyph { flex: none; width: 17px; height: 17px; }
+
+/* The things the question is about, each on its own row: what it is, how big, where. A row is read, never
+   parsed out of a sentence. */
+.ask-rows { margin: 0 0 14px; padding: 10px 12px; border-radius: var(--r, 5px); background: var(--term-bg); display: flex; flex-direction: column; gap: 7px; }
+.ask-row { display: flex; align-items: center; gap: 10px; min-width: 0; }
+.ask-row .glyph, .ask-row .fb-glyph { flex: none; width: 14px; height: 14px; color: var(--text-3); }
+.ask-what { color: var(--text); font-weight: 600; font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+/* A path, a command or anything the box itself would print is set in the terminal's face; a name he gave a
+   thing is not. */
+.ask-what.ask-mono { font-family: var(--mono); font-weight: 400; font-size: 12.5px; }
+.ask-aside { margin-left: auto; flex: none; color: var(--text-2); font-size: 12px; }
+.ask-rows.ask-many { max-height: 9em; overflow: auto; gap: 3px; }
+.ask-rows.ask-many .ask-what { font-size: 12px; }
+
+/* The one line of words a question may carry, for what cannot be seen by looking. */
+.ask-note { margin: 0 0 16px; color: var(--text-2); font-size: 12.5px; line-height: 1.5; }
+
+.ask-acts, .dlg-actions { display: flex; justify-content: flex-end; gap: 10px; }
+
+/* One button, three tones, and every one of them a real surface (his, 2026-11-18 night: a safe answer that
+   was bare text beside a filled one read as one button and a sentence). Here rather than in the window's own
+   stylesheet, because a question asked inside a tab offers the same answers and must look the same.
+     plain   the safe answer, and anything that is neither: its own surface and a hairline edge.
+     go      the answer the question is for, filled in the app's main colour.
+     danger  the answer that takes something away, filled in the remove colour. */
+.btn { display: flex; align-items: center; gap: 7px; height: 34px; padding: 0 16px; border: 0; border-radius: var(--r, 5px); font: inherit; font-weight: 500; cursor: pointer; }
+.btn-plain { color: var(--text); background: var(--panel); box-shadow: inset 0 0 0 1px var(--line); }
+.btn-plain:hover:not(:disabled) { background: color-mix(in srgb, var(--text) 8%, var(--panel)); }
+.btn-go { color: #eef2f1; background: color-mix(in srgb, var(--main) 82%, #000); }
+.btn-danger { color: #eef0f1; background: color-mix(in srgb, var(--remove) 70%, #000); }
+.btn-wide { justify-content: center; width: 100%; height: 38px; margin-top: 4px; }
+.btn:disabled { opacity: .5; cursor: default; }
+.btn-words { display: flex; align-items: center; gap: 7px; }
+.btn:focus { outline: none; }
+.btn:focus-visible { outline: 2px solid var(--text-3); outline-offset: 2px; }
